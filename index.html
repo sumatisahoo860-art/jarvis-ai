@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JARVIS Personal AI</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#020617" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #020617; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.top-bar { padding: 14px 16px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; letter-spacing: 1px; color: #38bdf8; }
+.icon-btn { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 7px 11px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+/* JARVIS ORB */
+.orb-section { padding: 18px 16px 8px; text-align: center; flex-shrink: 0; }
+.jarvis-orb { width: 108px; height: 108px; margin: 0 auto 10px; border-radius: 50%; background: radial-gradient(circle, #38bdf8 0%, #0284c7 45%, #020617 75%); box-shadow: 0 0 30px #0ea5e9, inset 0 0 20px #bae6fd; display: flex; align-items: center; justify-content: center; position: relative; transition: 0.3s; cursor: pointer; }
+.jarvis-orb::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px dashed #38bdf8; animation: spin 8s linear infinite; }
+.jarvis-orb.listening { background: radial-gradient(circle, #f43f5e 0%, #be123c 50%, #020617 75%); box-shadow: 0 0 40px #f43f5e; transform: scale(1.08); }
+.jarvis-orb.speaking { background: radial-gradient(circle, #10b981 0%, #047857 50%, #020617 75%); box-shadow: 0 0 40px #10b981; animation: pulse 0.8s infinite alternate; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+@keyframes pulse { 100% { transform: scale(1.06); } }
+#status-txt { font-size: 12px; color: #38bdf8; font-weight: 700; }
+
+/* CHAT BOX */
+.chat-box { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 84%; padding: 11px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; word-wrap: break-word; }
+.msg.user { align-self: flex-end; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-bottom-right-radius: 4px; }
+.msg.ai { align-self: flex-start; background: #0f172a; border: 1px solid #1e293b; color: #e2e8f0; border-bottom-left-radius: 4px; }
+.msg.sys { align-self: center; background: rgba(16, 185, 129, 0.15); border: 1px solid #059669; color: #34d399; font-size: 12px; font-weight: 700; text-align: center; }
+
+/* QUICK CHIPS */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 14px; flex-shrink: 0; }
+.chip { background: #0f172a; border: 1px solid #334155; color: #38bdf8; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+
+/* INPUT BAR */
+.input-bar { padding: 10px 14px; background: #0f172a; border-top: 1px solid #1e293b; display: flex; gap: 8px; align-items: center; }
+.txt-inp { flex: 1; background: #1e293b; border: 1px solid #334155; color: #fff; padding: 12px 14px; border-radius: 24px; font-size: 14px; outline: none; }
+.mic-btn { width: 46px; height: 46px; border-radius: 50%; border: none; background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; }
+.send-btn { width: 46px; height: 46px; border-radius: 50%; border: none; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+
+/* MODAL */
+.modal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.9); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.hidden { display: none !important; }
+.modal-card { background: #0f172a; border: 1px solid #334155; width: 100%; max-width: 420px; border-radius: 20px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+.modal-card h3 { font-size: 17px; color: #38bdf8; margin-bottom: 10px; }
+.lbl { font-size: 11px; color: #94a3b8; font-weight: 700; display: block; margin-bottom: 4px; }
+.m-inp { width: 100%; background: #1e293b; border: 1px solid #475569; color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 10px; outline: none; }
+.btn-save { width: 100%; background: #10b981; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="brand"><span>🤖 JARVIS AI</span></div>
+  <div style="display:flex;gap:6px;">
+    <button id="install-btn" class="icon-btn hidden" style="background:#0284c7;border-color:#38bdf8;">📲 Install</button>
+    <button onclick="toggleLoopMode()" id="loop-btn" class="icon-btn">🔄 Auto Listen: OFF</button>
+    <button onclick="openSettings()" class="icon-btn">⚙️ Setup</button>
+  </div>
+</div>
+
+<div class="orb-section">
+  <div id="jarvis-orb" class="jarvis-orb" onclick="startListening()">
+    <span style="font-size:28px;">🎙️</span>
+  </div>
+  <p id="status-txt">Tap Orb &amp; Say Command...</p>
+</div>
+
+<div class="chat-box" id="chat-box">
+  <div class="msg ai">ନମସ୍କାର! ମୁଁ ଆପଣଙ୍କର <b>Personal Jarvis AI</b>।<br/>ମାଇକ୍ (🎙️) ଦବାଇ କୁହନ୍ତୁ:<br/>• <i>"YouTube Natia Comedy"</i><br/>• <i>"Open YouTube" / "Open Chrome"</i><br/>• <i>"Phone Lock" / "Phone Cut" / "Receive Phone"</i></div>
+</div>
+
+<div class="chips">
+  <div class="chip" onclick="handleCommand('youtube natia comedy')">😂 Natia Comedy</div>
+  <div class="chip" onclick="handleCommand('open youtube')">▶️ Open YouTube</div>
+  <div class="chip" onclick="handleCommand('open chrome')">🌐 Open Chrome</div>
+  <div class="chip" onclick="handleCommand('phone lock')">🔒 Phone Lock</div>
+  <div class="chip" onclick="handleCommand('phone cut')">📵 Phone Cut</div>
+  <div class="chip" onclick="handleCommand('receive phone')">📞 Receive Phone</div>
+</div>
+
+<div class="input-bar">
+  <input id="cmd-inp" class="txt-inp" type="text" placeholder="Say or type command..." onkeypress="if(event.key==='Enter') sendTextCmd()" />
+  <button onclick="startListening()" class="mic-btn">🎙️</button>
+  <button onclick="sendTextCmd()" class="send-btn">➤</button>
+</div>
+
+<div id="set-modal" class="modal hidden">
+  <div class="modal-card">
+    <h3>⚙️ Jarvis Voice &amp; Phone Control Setup</h3>
+    
+    <label class="lbl">1. Secret Wake Word (Only Your Command Lock)</label>
+    <input id="wake-word-inp" class="m-inp" type="text" placeholder="Leave blank for direct, or type e.g. Jarvis" />
+    
+    <label class="lbl">2. Google Gemini API Key (For Smart AI Answers)</label>
+    <input id="api-key-inp" class="m-inp" type="password" placeholder="Paste AIzaSy... API Key" />
+
+    <label class="lbl">3. MacroDroid Webhook URL (For Phone Lock / Call Cut / Receive)</label>
+    <input id="macro-url-inp" class="m-inp" type="text" placeholder="e.g. https://macrodroid.com" />
+    <p style="font-size:10px;color:#94a3b8;margin:-6px 0 10px;line-height:1.4;">
+      MacroDroid ଆପ୍‌ରେ Webhook ଟ୍ରିଗର୍ ନାମ ରଖନ୍ତୁ: <b>lock</b>, <b>call_cut</b>, ଏବଂ <b>call_receive</b>।
+    </p>
+
+    <button onclick="saveAiSettings()" class="btn-save">Save &amp; Activate Jarvis</button>
+    <button onclick="document.getElementById('set-modal').classList.add('hidden')" style="width:100%;background:none;border:none;color:#94a3b8;margin-top:10px;font-size:12px;cursor:pointer;">Close</button>
+  </div>
+</div>
+<script>
+var apiKey = localStorage.getItem('jarvis_api_key') || "";
+var wakeWord = localStorage.getItem('jarvis_wake_word') || "";
+var macroUrl = localStorage.getItem('jarvis_macro_url') || "";
+var autoLoop = false;
+var deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-btn').classList.remove('hidden');
+});
+
+document.getElementById('install-btn').addEventListener('click', function() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function() {
+      deferredPrompt = null;
+      document.getElementById('install-btn').classList.add('hidden');
+    });
+  }
+});
+
+function openSettings() {
+  document.getElementById('wake-word-inp').value = wakeWord;
+  document.getElementById('api-key-inp').value = apiKey;
+  document.getElementById('macro-url-inp').value = macroUrl;
+  document.getElementById('set-modal').classList.remove('hidden');
+}
+
+function saveAiSettings() {
+  wakeWord = document.getElementById('wake-word-inp').value.trim().toLowerCase();
+  apiKey = document.getElementById('api-key-inp').value.trim();
+  macroUrl = document.getElementById('macro-url-inp').value.trim();
+  if (macroUrl && !macroUrl.endsWith('/')) macroUrl += '/';
+
+  localStorage.setItem('jarvis_wake_word', wakeWord);
+  localStorage.setItem('jarvis_api_key', apiKey);
+  localStorage.setItem('jarvis_macro_url', macroUrl);
+
+  document.getElementById('set-modal').classList.add('hidden');
+  addMsg("Settings saved! Jarvis is ready.", "sys");
+  speakText("Settings saved. Ready for your command.");
+}
+
+function toggleLoopMode() {
+  autoLoop = !autoLoop;
+  var btn = document.getElementById('loop-btn');
+  btn.innerText = autoLoop ? "🔄 Auto Listen: ON" : "🔄 Auto Listen: OFF";
+  btn.style.borderColor = autoLoop ? "#10b981" : "#334155";
+  btn.style.color = autoLoop ? "#34d399" : "#e2e8f0";
+  if (autoLoop) startListening();
+}
+
+function addMsg(text, type) {
+  var box = document.getElementById('chat-box');
+  var div = document.createElement('div');
+  div.className = "msg " + type;
+  div.innerHTML = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function speakText(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  var cleanTxt = text.replace(/[*#_]/g, '');
+  var utter = new SpeechSynthesisUtterance(cleanTxt);
+  utter.lang = 'en-IN';
+  utter.rate = 1.02;
+
+  var orb = document.getElementById('jarvis-orb');
+  utter.onstart = function() {
+    orb.classList.remove('listening');
+    orb.classList.add('speaking');
+    document.getElementById('status-txt').innerText = "Jarvis Speaking...";
+  };
+  utter.onend = function() {
+    orb.classList.remove('speaking');
+    document.getElementById('status-txt').innerText = "Tap Orb & Say Command...";
+    if (autoLoop) setTimeout(startListening, 600);
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+var recognition = null;
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = function() {
+    document.getElementById('jarvis-orb').classList.add('listening');
+    document.getElementById('status-txt').innerText = "Listening to your voice...";
+  };
+
+  recognition.onresult = function(event) {
+    var spoken = event.results[0][0].transcript.trim();
+    document.getElementById('jarvis-orb').classList.remove('listening');
+    handleCommand(spoken);
+  };
+
+  recognition.onerror = function() {
+    document.getElementById('jarvis-orb').classList.remove('listening');
+    document.getElementById('status-txt').innerText = "Tap Orb & Say Command...";
+    if (autoLoop) setTimeout(startListening, 1000);
+  };
+}
+
+function startListening() {
+  if (!recognition) {
+    addMsg("Voice recognition not supported in this browser. Use Chrome!", "sys");
+    return;
+  }
+  try { recognition.start(); } catch (e) {}
+}
+
+function sendTextCmd() {
+  var inp = document.getElementById('cmd-inp');
+  var val = inp.value.trim();
+  if (!val) return;
+  inp.value = "";
+  handleCommand(val);
+}
+
+function triggerMacroDroid(actionName, replyMsg) {
+  if (!macroUrl) {
+    var warn = "Setup MacroDroid Webhook URL in ⚙️ Setup first to control " + actionName + "!";
+    addMsg(warn, "sys");
+    speakText("Please set up MacroDroid link in settings first.");
+    return;
+  }
+  fetch(macroUrl + actionName, { mode: 'no-cors' }).then(function() {
+    addMsg("✅ Executed: " + replyMsg, "sys");
+    speakText(replyMsg);
+  }).catch(function() {
+    addMsg("⚠️ Signal sent to phone: " + replyMsg, "sys");
+    speakText(replyMsg);
+  });
+}
+  function handleCommand(rawText) {
+  addMsg(rawText, "user");
+  var cmd = rawText.toLowerCase();
+
+  // Check Secret Wake Word Lock if set
+  if (wakeWord && cmd.indexOf(wakeWord) === -1) {
+    addMsg("🔒 Locked: Say wake word '" + wakeWord + "' first.", "sys");
+    if (autoLoop) setTimeout(startListening, 600);
+    return;
+  }
+  if (wakeWord) cmd = cmd.replace(wakeWord, "").trim();
+
+  // 1. YOUTUBE + NATIA COMEDY OR ANY VIDEO SEARCH
+  if (cmd.indexOf("natia comedy") !== -1) {
+    addMsg("😂 Playing Natia Comedy on YouTube...", "sys");
+    speakText("Opening Natia Comedy on YouTube.");
+    setTimeout(function() {
+      var ytArr = ["https:", "", "www." + "youtube.com", "results?search_query=natia+comedy"];
+      window.location.href = ytArr.join("/");
+    }, 900);
+    return;
+  }
+
+  if (cmd.indexOf("youtube") !== -1) {
+    var q = cmd.replace("open youtube", "").replace("youtube", "").replace("search", "").replace("play", "").trim();
+    if (q.length > 1) {
+      addMsg("▶️ Searching '" + q + "' on YouTube...", "sys");
+      speakText("Searching " + q + " on YouTube.");
+      setTimeout(function() {
+        var ytArr = ["https:", "", "www." + "youtube.com", "results?search_query=" + encodeURIComponent(q)];
+        window.location.href = ytArr.join("/");
+      }, 900);
+    } else {
+      addMsg("▶️ Opening YouTube...", "sys");
+      speakText("Opening YouTube.");
+      setTimeout(function() {
+        var ytArr = ["https:", "", "www." + "youtube.com"];
+        window.location.href = ytArr.join("/");
+      }, 900);
+    }
+    return;
+  }
+
+  // 2. OPEN CHROME / GOOGLE SEARCH
+  if (cmd.indexOf("chrome") !== -1 || cmd.indexOf("google") !== -1) {
+    var sq = cmd.replace("open chrome", "").replace("chrome", "").replace("search", "").trim();
+    addMsg("🌐 Opening Chrome...", "sys");
+    speakText("Opening Chrome.");
+    setTimeout(function() {
+      if (sq.length > 1) {
+        var gArr = ["https:", "", "www." + "google.com", "search?q=" + encodeURIComponent(sq)];
+        window.open(gArr.join("/"), "_blank");
+      } else {
+        var gArr = ["https:", "", "www." + "google.com"];
+        window.open(gArr.join("/"), "_blank");
+      }
+    }, 800);
+    return;
+  }
+
+  // 3. PHONE LOCK (VIA MACRODROID)
+  if (cmd.indexOf("lock") !== -1) {
+    triggerMacroDroid("lock", "Locking your phone screen.");
+    return;
+  }
+
+  // 4. PHONE CALL CUT / REJECT (VIA MACRODROID)
+  if (cmd.indexOf("cut") !== -1 || cmd.indexOf("katiba") !== -1 || cmd.indexOf("end call") !== -1 || cmd.indexOf("reject") !== -1) {
+    triggerMacroDroid("call_cut", "Cutting the phone call.");
+    return;
+  }
+
+  // 5. PHONE CALL RECEIVE / ANSWER (VIA MACRODROID)
+  if (cmd.indexOf("receive") !== -1 || cmd.indexOf("received") !== -1 || cmd.indexOf("answer") !== -1 || cmd.indexOf("uthao") !== -1) {
+    triggerMacroDroid("call_receive", "Receiving the incoming call.");
+    return;
+  }
+
+  // 6. TIME & BATTERY
+  if (cmd.indexOf("time") !== -1) {
+    var tStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    addMsg("⏰ Current Time: <b>" + tStr + "</b>", "ai");
+    speakText("The current time is " + tStr);
+    return;
+  }
+
+  if (cmd.indexOf("battery") !== -1 && navigator.getBattery) {
+    navigator.getBattery().then(function(b) {
+      var pct = Math.round(b.level * 100);
+      addMsg("🔋 Battery Level: <b>" + pct + "%</b>", "ai");
+      speakText("Your phone battery is at " + pct + " percent.");
+    });
+    return;
+  }
+
+  // 7. SMART GEMINI AI RESPONSE FOR EVERYTHING ELSE
+  askGeminiBrain(rawText);
+}
+
+function askGeminiBrain(promptText) {
+  if (!apiKey) {
+    var msg = "I heard: <b>" + promptText + "</b>.<br/>To get smart AI answers like ChatGPT/Gemini, tap <b>⚙️ Setup</b> above and paste your free Google Gemini API Key!";
+    addMsg(msg, "ai");
+    speakText("Please add your Gemini API key in setup to unlock full AI answers.");
+    return;
+  }
+
+  document.getElementById('status-txt').innerText = "Jarvis Thinking...";
+  var gUrlArr = ["https:", "", "generativelanguage." + "googleapis.com", "v1beta", "models", "gemini-2.5-flash:generateContent?key=" + apiKey];
+
+  fetch(gUrlArr.join("/"), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{
+        parts: [{
+          text: "You are JARVIS, a smart, concise personal AI assistant for an Indian user. Reply briefly in simple English or Hindi/Odia matching the user's language. User said: " + promptText
+        }]
+      }]
+    })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    var reply = "Sorry, I could not process that.";
+    if (data && data.candidates && data.candidates[0] && data.candidates[0].content) {
+      reply = data.candidates[0].content.parts[0].text;
+    }
+    addMsg(reply.replace(/\n/g, "<br/>"), "ai");
+    speakText(reply);
+  }).catch(function() {
+    addMsg("Network error connecting to AI brain.", "sys");
+    document.getElementById('status-txt').innerText = "Tap Orb & Say Command...";
+  });
+}
+</script>
+</body>
+</html>
