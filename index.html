@@ -348,23 +348,26 @@ function triggerMacroDroid(actionName, replyMsg) {
   askGeminiBrain(rawText);
 }
 
-function askGeminiBrain(promptText) {
+  function askGeminiBrain(promptText) {
   if (!apiKey) {
-    addMsg("Please tap <b>⚙️ Setup</b> and paste your <b>AIzaSy...</b> Gemini API Key!", "ai");
+    addMsg("Please tap <b>⚙️ Setup</b> and paste your Gemini API Key!", "ai");
     speakText("Please add your Gemini API key in setup.");
     return;
   }
 
   document.getElementById('status-txt').innerText = "Jarvis Thinking...";
-  var gUrlArr = ["https:", "", "generativelanguage." + "googleapis.com", "v1beta", "models", "gemini-1.5-flash:generateContent?key=" + apiKey];
+  var gUrlArr = ["https:", "", "generativelanguage." + "googleapis.com", "v1beta", "models", "gemini-2.5-flash:generateContent"];
 
   fetch(gUrlArr.join("/"), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
     body: JSON.stringify({
       contents: [{
         parts: [{
-          text: "You are JARVIS, a smart personal AI assistant for an Indian user. Reply clearly and briefly in Odia, Hindi, or English matching the user's language. User said: " + promptText
+          text: "You are JARVIS, a smart personal AI assistant for Bikash in Odisha, India. Reply clearly and briefly in Odia, Hindi, or English matching the user's language. User said: " + promptText
         }]
       }]
     })
@@ -374,17 +377,17 @@ function askGeminiBrain(promptText) {
       document.getElementById('status-txt').innerText = "Check API Key in Setup";
       return;
     }
-    var reply = "Sorry, I could not process that.";
-    if (data && data.candidates && data.candidates[0] && data.candidates[0].content) {
-      reply = data.candidates[0].content.parts[0].text;
-    }
+    var reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content)
+      ? data.candidates[0].content.parts[0].text
+      : "No response from AI.";
     addMsg(reply.replace(/\n/g, "<br/>"), "ai");
     speakText(reply);
-  }).catch(function() {
-    addMsg("Network error connecting to AI brain.", "sys");
+  }).catch(function(err) {
+    addMsg("⚠️ Network Error: " + err.message, "sys");
     document.getElementById('status-txt').innerText = "Tap Orb & Say Command...";
   });
-}
+  }
+  
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
   
