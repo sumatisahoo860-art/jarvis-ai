@@ -381,6 +381,8 @@ function askGeminiBrain(promptText) {
     document.getElementById('status-txt').innerText = "Tap Orb & Say Command...";
   });
 }
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+  
 </script>
 </body>
 </html>
